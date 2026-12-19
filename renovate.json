@@ -46,5 +46,6 @@
     "labels": [
       "security"
     ]
-  }
+  },
+  "minimumReleaseAge": "3 days"
 }
