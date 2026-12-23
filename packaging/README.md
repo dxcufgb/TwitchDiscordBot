@@ -10,7 +10,7 @@ Posts an alert in Discord, and pings a per-stream role, when the Twitch channels
    DMs server owners only; the installer's check and `logs/bot.log` warn about it (set `UPDATE_NOTIFY=owner` in
    `.env` to silence that). Invite it to your server with the
    `bot` and `applications.commands` scopes and these permissions: *View Channels, Send Messages, Embed Links,
-   Mention @everyone/@here/All Roles, Manage Roles*.
+   Attach Files, Mention @everyone/@here/All Roles, Manage Roles*.
 2. **Twitch app** ([Twitch dev console](https://dev.twitch.tv/console/apps)): register an application
    (OAuth redirect `http://localhost`, category *Chat Bot*) and copy its **Client ID** and **Client secret**.
 
@@ -81,6 +81,14 @@ install, set `DISCORD_TOKEN`, `TWITCH_APP_ID` and `TWITCH_APP_SECRET` in the env
 | Change credentials | Run the setup wizard again, or `C:\ProgramData\TwitchDiscordBot\install.cmd -Reconfigure` |
 | Upgrade | Run the newer setup wizard, or `install.cmd` from the newer release folder |
 | Uninstall | *Apps & features* (setup wizard), or `C:\ProgramData\TwitchDiscordBot\uninstall.cmd` (zip; add `-Purge` to delete settings and data) |
+
+## Christmas card
+
+On December 24 the bot posts a Christmas card (an image and a short greeting, pinging nobody) in the alert channel
+of each server that has one (`/setup channel`). It goes out shortly after 09:00 in the local time of the computer
+the bot runs on; a bot that was off then sends it when it starts later that day. Each channel gets it once a year.
+The bot needs *Attach Files* there; without it that channel is skipped (and retried until midnight). Set
+`CHRISTMAS_CARD=false` in `.env` and restart the bot to turn it off.
 
 ## Update notifications
 
@@ -164,7 +172,7 @@ purge) removes the timer or task, the updater files and a stored token.
 authorized for slash commands in that server. This happens when it was invited with only the `bot` scope,
 for example by an old invite link. Re-authorize it; the bot stays in the server and keeps its settings:
 
-1. Open `https://discord.com/oauth2/authorize?client_id=<APPLICATION ID>&scope=bot+applications.commands&permissions=268585984`.
+1. Open `https://discord.com/oauth2/authorize?client_id=<APPLICATION ID>&scope=bot+applications.commands&permissions=268618752`.
    Your *Application ID* is under *General Information* in the Developer Portal. The bot also logs this
    exact link at startup, and `python Main.py --check` prints it.
 2. Pick the server and click *Authorize*.

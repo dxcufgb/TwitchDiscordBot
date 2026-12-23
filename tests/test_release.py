@@ -14,7 +14,10 @@ ROOT = Path(__file__).resolve().parent.parent
 from twitchbot import __version__  # noqa: E402
 
 CODE = {f"twitchbot/{p.name}" for p in (ROOT / "twitchbot").glob("*.py")}
-COMMON = CODE | {"Main.py", "requirements.txt", ".env.example", "README.md", "LICENSE", "VERSION", "CHANGES.md"}
+CARD = "twitchbot/assets/christmas-card.jpg"
+COMMON = (
+    CODE | {CARD} | {"Main.py", "requirements.txt", ".env.example", "README.md", "LICENSE", "VERSION", "CHANGES.md"}
+)
 
 
 def build(tmp_path, *extra, version=None):
@@ -36,12 +39,15 @@ def test_archive_contents(tmp_path):
         assert members["auto-update.sh"].mode == 0o755
         assert members["Main.py"].mode == 0o644
         assert b"\r\n" not in tar.extractfile(members["install.sh"]).read()
+        assert members[CARD].mode == 0o644
+        assert tar.extractfile(members[CARD]).read() == (ROOT / CARD).read_bytes()
         assert tar.extractfile(members["VERSION"]).read().decode().strip() == __version__
         assert tar.extractfile(members["CHANGES.md"]).read().decode().startswith(f"# TwitchDiscordBot {__version__}\n")
 
     with zipfile.ZipFile(windows) as zf:
         names = {n.removeprefix(prefix + "/") for n in zf.namelist()}
         assert names == COMMON | {"install.cmd", "install.ps1", "uninstall.cmd", "start-bot.cmd", "auto-update.ps1"}
+        assert zf.read(f"{prefix}/{CARD}") == (ROOT / CARD).read_bytes()
         for script in ("install.cmd", "install.ps1", "uninstall.cmd", "start-bot.cmd", "auto-update.ps1"):
             data = zf.read(f"{prefix}/{script}")
             assert data.count(b"\n") == data.count(b"\r\n"), f"{script} must use CRLF line endings"
@@ -99,7 +105,8 @@ def test_release_files_fixed_and_legacy_names(tmp_path):
         assert sums[f"twitchdiscordbot-{kind}"] == sums[f"twitchdiscordbot-9.9.9-rc.1-{kind}"]
     assert sums["twitchdiscordbot-9.9.9-rc.1-windows-setup.exe"] == hashlib.sha256(b"MZ fake setup").hexdigest()
     # The stamped package for the Inno Setup build.
-    assert {p.name for p in code.iterdir()} == {p.split("/")[1] for p in CODE}
+    assert {p.name for p in code.iterdir()} == {p.split("/")[1] for p in CODE} | {"assets"}
+    assert (code / "assets" / "christmas-card.jpg").read_bytes() == (ROOT / CARD).read_bytes()
     assert '__version__ = "9.9.9-rc.1"' in (code / "__init__.py").read_text()
     notes = (out / "RELEASE_NOTES.md").read_text()
     assert "twitchdiscordbot-9.9.9-rc.1-setup.exe" in notes and "sudo bash -s twitchdiscordbot" in notes
@@ -138,8 +145,11 @@ def test_code_dir_is_never_the_source_package_and_drops_stale_modules(tmp_path):
     code = tmp_path / "code"
     code.mkdir()
     (code / "removed_module.py").write_text("x = 1\n")
+    (code / "assets").mkdir()
+    (code / "assets" / "old.jpg").write_bytes(b"old")
     build(tmp_path / "d", "--code-dir", str(code), version="9.9.9")
     assert {p.name for p in code.glob("*.py")} == {p.split("/")[1] for p in CODE}
+    assert [p.name for p in (code / "assets").iterdir()] == ["christmas-card.jpg"]
 
 
 def test_repository_versions_must_agree_also_with_an_explicit_version(tmp_path, monkeypatch):

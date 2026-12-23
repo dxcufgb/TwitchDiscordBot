@@ -37,6 +37,8 @@ class Config:
     legacy_env: dict[str, str]
     # Who gets a DM after the bot was updated: "admins" (owner + administrators), "owner" or "off".
     update_notify: str = "admins"
+    # Post the Christmas card in the alert channels on December 24 (see christmas.py).
+    christmas_card: bool = True
 
 
 class ConfigError(RuntimeError):
@@ -81,6 +83,10 @@ def load_config(env_file: Path | None = None) -> Config:
     if update_notify not in UPDATE_NOTIFY_CHOICES:
         raise ConfigError(f"UPDATE_NOTIFY must be one of {', '.join(UPDATE_NOTIFY_CHOICES)}, got {update_notify!r}")
 
+    christmas_card = (_first(env, "CHRISTMAS_CARD") or "true").lower()
+    if christmas_card not in ("true", "false"):
+        raise ConfigError(f"CHRISTMAS_CARD must be true or false, got {christmas_card!r}")
+
     data_dir = Path(_first(env, "DATA_DIR") or BASE_DIR / "data")
     log_dir = Path(_first(env, "LOG_DIR") or BASE_DIR / "logs")
     if not data_dir.is_absolute():
@@ -101,4 +107,5 @@ def load_config(env_file: Path | None = None) -> Config:
         env_file=env_file,
         legacy_env={k: v for k, v in file_values.items()},
         update_notify=update_notify,
+        christmas_card=christmas_card == "true",
     )

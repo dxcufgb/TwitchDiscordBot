@@ -65,6 +65,7 @@ Name: "autoupdate"; Description: "Install new releases &automatically (daily)"; 
 
 [Files]
 Source: "{#CodeDir}\*.py"; DestDir: "{app}\twitchbot"; Flags: ignoreversion
+Source: "{#CodeDir}\assets\*"; DestDir: "{app}\twitchbot\assets"; Flags: ignoreversion
 Source: "..\..\Main.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\requirements.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\.env.example"; DestDir: "{app}"; Flags: ignoreversion
