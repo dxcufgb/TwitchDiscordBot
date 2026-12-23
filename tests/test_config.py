@@ -13,6 +13,7 @@ KEYS = (
     "OWNER_ID",
     "DATA_DIR",
     "UPDATE_NOTIFY",
+    "CHRISTMAS_CARD",
 )
 
 
@@ -68,4 +69,16 @@ def test_update_notify_is_validated(tmp_path):
     env = tmp_path / ".env"
     env.write_text("DISCORD_TOKEN=t\nTWITCH_APP_ID=i\nTWITCH_APP_SECRET=s\nUPDATE_NOTIFY=everyone\n")
     with pytest.raises(ConfigError):
+        load_config(env)
+
+
+def test_christmas_card_setting(tmp_path):
+    env = tmp_path / ".env"
+    base = "TOKEN=a\nTWITCH_APP_ID=i\nTWITCH_APP_SECRET=s\n"
+    env.write_text(base)
+    assert load_config(env).christmas_card is True
+    env.write_text(base + "CHRISTMAS_CARD=False\n")
+    assert load_config(env).christmas_card is False
+    env.write_text(base + "CHRISTMAS_CARD=maybe\n")
+    with pytest.raises(ConfigError, match="CHRISTMAS_CARD"):
         load_config(env)

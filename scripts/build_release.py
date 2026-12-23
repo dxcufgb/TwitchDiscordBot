@@ -17,7 +17,7 @@ Creates in ``--out`` (default ``dist/``), for version X.Y.Z:
     SHA256SUMS.txt                        sha256sum format, every file above
     RELEASE_NOTES.md                      the install header for the release notes (not a release file)
 
---code-dir DIR writes the stamped twitchbot/*.py to DIR, for the Inno Setup build (ISCC /DCodeDir=DIR).
+--code-dir DIR writes the stamped twitchbot package (*.py, assets/) to DIR for Inno Setup (ISCC /DCodeDir=DIR).
 
 Both archives also contain CHANGES.md: the commits since the previous v* tag (needs the git history and
 tags, as in the release workflow). The bot sends it to server admins after a manual upgrade.
@@ -58,6 +58,9 @@ LEGACY_ASSETS = {
 # ---------------------------------------------------------------------------------------------- end of legacy
 
 # (source path relative to the repo, path inside the archive, executable?)
+# Files that must be copied byte for byte (no line ending conversion).
+BINARY_SUFFIXES = {".jpg", ".png"}
+
 COMMON = [
     ("Main.py", "Main.py", False),
     ("requirements.txt", "requirements.txt", False),
@@ -95,7 +98,8 @@ def read_version() -> str:
 
 def package_files() -> list[tuple[str, str, bool]]:
     code = sorted(p for p in (ROOT / "twitchbot").glob("*.py") if p.name != "__init__.py")
-    return [(str(p.relative_to(ROOT)), f"twitchbot/{p.name}", False) for p in code] + COMMON
+    code += sorted(p for p in (ROOT / "twitchbot" / "assets").glob("*") if p.is_file())
+    return [(p.relative_to(ROOT).as_posix(), p.relative_to(ROOT).as_posix(), False) for p in code] + COMMON
 
 
 def stamped_init(version: str) -> bytes:
@@ -155,7 +159,10 @@ def changes(version: str) -> str:
 
 
 def read_source(rel: str, *, crlf: bool) -> bytes:
-    data = (ROOT / rel).read_bytes().replace(b"\r\n", b"\n")
+    data = (ROOT / rel).read_bytes()
+    if Path(rel).suffix in BINARY_SUFFIXES:
+        return data
+    data = data.replace(b"\r\n", b"\n")
     return data.replace(b"\n", b"\r\n") if crlf else data
 
 
@@ -283,11 +290,14 @@ def main() -> int:
         if resolved.is_relative_to(root) and not (resolved != build_dir and resolved.is_relative_to(build_dir)):
             sys.exit("--code-dir inside the repository must be a folder under build/ (e.g. build/twitchbot)")
         code_dir.mkdir(parents=True, exist_ok=True)
-        staged = {Path(arc).name: src for src, arc, _ in common if arc.startswith("twitchbot/")}
-        for old in code_dir.glob("*.py"):  # Inno Setup takes every *.py: drop modules left by an earlier build
-            if old.name not in staged and old.name != "__init__.py":
+        staged = {arc.removeprefix("twitchbot/"): src for src, arc, _ in common if arc.startswith("twitchbot/")}
+        # Inno Setup takes every *.py and asset: drop files left by an earlier build.
+        for old in [*code_dir.glob("*.py"), *code_dir.glob("assets/*")]:
+            name = old.relative_to(code_dir).as_posix()
+            if name not in staged and name != "__init__.py":
                 old.unlink()
         for name, src in staged.items():
+            (code_dir / name).parent.mkdir(exist_ok=True)
             (code_dir / name).write_bytes(read_source(src, crlf=False))
         (code_dir / "__init__.py").write_bytes(extra["twitchbot/__init__.py"])
 

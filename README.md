@@ -8,6 +8,9 @@
 
 A Discord bot that posts an alert, and pings a per-stream role, when the Twitch channels you track go live.
 
+On December 24 it also posts a Christmas card in each server's alert channel, from 09:00 local time
+(`CHRISTMAS_CARD=false` in `.env` turns that off).
+
 Built on **discord.py 2.7** (slash commands) and **twitchAPI 4.5** (async Helix API). Requires Python 3.10 or newer.
 
 ## Installation

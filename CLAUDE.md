@@ -16,6 +16,9 @@ an update.
   10/30/90 s), empties the previous scope when `DEV_GUILD_ID` changes, records it in `state.json` (`commands`).
   `Main.py --sync-commands` does one attempt without writing `state.json`; both installers run it (non-fatal).
 - `twitchbot/commands.py` – slash commands (`/restart` is owner-only via `bot.is_owner`).
+- `twitchbot/christmas.py` – the December 24 card (`twitchbot/assets/christmas-card.jpg`, binary: listed in
+  `BINARY_SUFFIXES` of the build script), sent by `bot.christmas_card` (10 minute loop) from 09:00 host time, once
+  per alert channel and year (`christmas_cards` in the guild state); `CHRISTMAS_CARD=false` turns it off.
 - `twitchbot/notify.py` – pure, I/O-free announcement logic (filters, invite stripping, chunking).
 - `twitchbot/update_notify.py` – after an update, DMs the release notes once per person (owner, plus
   administrators with the Server Members intent); `UPDATE_NOTIFY` = `admins` (default) / `owner` / `off`.

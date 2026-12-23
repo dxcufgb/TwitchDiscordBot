@@ -18,7 +18,8 @@ Layout of ``state.json``::
               "filters": ["text", ...],
               "notified": false
             }
-          }
+          },
+          "christmas_cards": {"<channel id>": 2026}  # year the card was last posted there; optional
         }
       }
     }
@@ -99,6 +100,8 @@ class GuildState:
     streams: dict[str, TrackedStream] = field(default_factory=dict)
     # True once we told this server that slash commands aren't authorized there (don't repeat on every start).
     commands_warning_sent: bool = False
+    # Channel id -> year the Christmas card was last posted there.
+    christmas_cards: dict[int, int] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         data: dict = {
@@ -107,6 +110,8 @@ class GuildState:
         }
         if self.commands_warning_sent:
             data["commands_warning_sent"] = True
+        if self.christmas_cards:
+            data["christmas_cards"] = {str(channel): year for channel, year in self.christmas_cards.items()}
         return data
 
     @classmethod
@@ -115,6 +120,7 @@ class GuildState:
             channel_id=data.get("channel_id"),
             streams={login: TrackedStream.from_dict(login, s) for login, s in (data.get("streams") or {}).items()},
             commands_warning_sent=bool(data.get("commands_warning_sent", False)),
+            christmas_cards={int(c): int(y) for c, y in (data.get("christmas_cards") or {}).items()},
         )
 
 

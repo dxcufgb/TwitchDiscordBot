@@ -125,6 +125,11 @@ def test_setup_uses_the_unified_name_and_the_stamped_package():
     assert re.search(r'^Source: "\{#CodeDir\}\\\*\.py"; DestDir: "\{app\}\\twitchbot"', text, re.M)
 
 
+def test_setup_installs_the_christmas_card():
+    text = ISS.read_text(encoding="ascii")
+    assert re.search(r'^Source: "\{#CodeDir\}\\assets\\\*"; DestDir: "\{app\}\\twitchbot\\assets"', text, re.M)
+
+
 def test_auto_update_needs_no_token():
     install = INSTALL_PS1.read_text(encoding="ascii")
     assert "A GitHub token is required" not in install

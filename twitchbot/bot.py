@@ -9,6 +9,7 @@ import sys
 import time
 from collections.abc import Coroutine
 from dataclasses import replace
+from datetime import datetime
 from logging.handlers import RotatingFileHandler
 from typing import Any
 
@@ -21,6 +22,7 @@ from twitchAPI.object.api import TwitchUser
 from twitchAPI.twitch import Twitch
 
 from . import __version__
+from .christmas import send_christmas_cards
 from .command_sync import sync_commands
 from .config import BASE_DIR, Config, ConfigError, load_config
 from .notify import Announcement, LiveInfo, chunked, plan_announcements
@@ -42,7 +44,12 @@ DISCORD_MISSING_ACCESS = 50001
 
 # Permissions the bot needs; used for the invite link.
 BOT_PERMISSIONS = discord.Permissions(
-    view_channel=True, send_messages=True, embed_links=True, mention_everyone=True, manage_roles=True
+    view_channel=True,
+    send_messages=True,
+    embed_links=True,
+    attach_files=True,
+    mention_everyone=True,
+    manage_roles=True,
 )
 
 
@@ -108,6 +115,8 @@ class TwitchNotifierBot(discord.Client):
                 "Invite / re-authorize link (adds slash commands to a server): %s", invite_url(self.application_id)
             )
         self.poll_streams.start()
+        if self.config.christmas_card:
+            self.christmas_card.start()
 
     def _start_background(self, coro: Coroutine[Any, Any, object]) -> None:
         task = asyncio.create_task(coro)
@@ -124,6 +133,7 @@ class TwitchNotifierBot(discord.Client):
 
     async def close(self) -> None:
         self.poll_streams.cancel()
+        self.christmas_card.cancel()
         twitch, self.twitch = self.twitch, None  # close it once, even if close() is called again
         if twitch is not None:
             try:
@@ -328,6 +338,19 @@ class TwitchNotifierBot(discord.Client):
                 changed = True
         if changed:
             self.store.save()
+
+    # ---- Christmas card ---------------------------------------------------
+    @tasks.loop(minutes=10)
+    async def christmas_card(self) -> None:
+        # Its own loop, independent of POLL_INTERVAL. Never let an exception escape: that would stop it.
+        try:
+            await send_christmas_cards(self, datetime.now())  # host local time
+        except Exception:
+            log.exception("Sending the Christmas cards failed; will retry")
+
+    @christmas_card.before_loop
+    async def _before_christmas_card(self) -> None:
+        await self.wait_until_ready()
 
     # ---- announcements ------------------------------------------------------
     def resolve_role(self, guild: discord.Guild, stream: TrackedStream) -> discord.Role | None:
